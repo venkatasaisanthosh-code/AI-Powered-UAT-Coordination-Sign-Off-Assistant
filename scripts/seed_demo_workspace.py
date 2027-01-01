@@ -5,12 +5,13 @@ with 6 distinct roles, approved BRD criteria, release history (v1.0.0 defect vs 
 real recorded rrweb sessions, Jira issues, and formal human business owner sign-off.
 """
 
-import sys
-import os
-import uuid
 import argparse
-from pathlib import Path
+import os
+import sys
+import uuid
 from datetime import datetime, timezone
+from pathlib import Path
+
 from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
@@ -19,40 +20,60 @@ load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 backend_path = Path(__file__).resolve().parents[1] / "backend"
 sys.path.insert(0, str(backend_path))
 
-from sqlmodel import Session, select
 from app.core.db import engine
-from app.models import User
 from app.core.security import get_password_hash
-from app.modules.organizations.models import Organization, Membership, Project, ProjectRole, AuditEvent, ActionToken
-from app.modules.requirements.models import Document, DocumentVersion, AcceptanceCriterion
-from app.modules.requirements.service import (
-    save_uploaded_document,
-    run_extraction_for_document,
-    approve_document_version,
-    update_criterion_review
+from app.models import User
+from app.modules.evidence.models import (
+    EvidenceArtifact,
+    EvidenceEvent,
+    ExecutionSession,
 )
-from app.modules.releases.models import ReleaseCycle, ChecklistVersion, ChecklistItem, Assignment
-from app.modules.releases.service import (
-    ingest_deployment_event,
-    publish_checklist_version,
-    create_assignment,
-    activate_checklist_item_rule
-)
-from app.modules.evidence.models import ExecutionSession, EvidenceEvent, EvidenceArtifact
 from app.modules.evidence.service import (
-    start_execution_session,
-    set_session_consent,
-    ingest_rrweb_events,
-    ingest_browser_events,
     ingest_authenticated_backend_event,
+    ingest_browser_events,
+    ingest_rrweb_events,
+    save_artifact,
+    set_session_consent,
+    start_execution_session,
     submit_session_and_evaluate,
-    save_artifact
 )
 from app.modules.issues.models import IssueRecord
-from app.modules.signoff.models import ApprovalRecord
 from app.modules.issues.service import create_issue, sync_issue_to_jira
+from app.modules.organizations.models import (
+    ActionToken,
+    AuditEvent,
+    Membership,
+    Organization,
+    Project,
+    ProjectRole,
+)
+from app.modules.releases.models import (
+    Assignment,
+    ChecklistItem,
+    ChecklistVersion,
+    ReleaseCycle,
+)
+from app.modules.releases.service import (
+    activate_checklist_item_rule,
+    create_assignment,
+    ingest_deployment_event,
+    publish_checklist_version,
+)
+from app.modules.requirements.models import (
+    AcceptanceCriterion,
+    Document,
+    DocumentVersion,
+)
+from app.modules.requirements.service import (
+    approve_document_version,
+    run_extraction_for_document,
+    save_uploaded_document,
+    update_criterion_review,
+)
 from app.modules.signoff.engine import evaluate_readiness_gate
+from app.modules.signoff.models import ApprovalRecord
 from app.modules.signoff.service import sign_off_release
+from sqlmodel import Session, select
 
 DEMO_ORG_NAME = "[DEMO] ShopFlow Retail Technologies"
 DEMO_PROJECT_KEY = "SHOP"
@@ -343,16 +364,20 @@ def seed_demo_workspace():
                     )
                     db.add(p_role)
         db.commit()
-        print(f"  + Configured project roles for BA, PM, Tester, Owner, Observer.")
+        print("  + Configured project roles for BA, PM, Tester, Owner, Observer.")
 
         admin_user = users_by_email["admin.demo@acceptiq.internal"]
         pm_user = users_by_email["pm.demo@acceptiq.internal"]
         ba_user = users_by_email["ba.demo@acceptiq.internal"]
         tester_user = users_by_email["tester.demo@acceptiq.internal"]
         owner_user = users_by_email["owner.demo@acceptiq.internal"]
-        observer_user = users_by_email["observer.demo@acceptiq.internal"]
 
-        def record_audit(action: str, actor_user, object_id: str = "", details: dict = None):
+        def record_audit(
+            action: str,
+            actor_user,
+            object_id: str = "",
+            details: dict | None = None,
+        ):
             db.add(AuditEvent(
                 action=action,
                 actor_id=actor_user.id if actor_user else None,
@@ -446,7 +471,7 @@ def seed_demo_workspace():
             release_id=release_v1.id,
             user_id=ba_user.id
         )
-        print(f"  + Published checklist for v1.0.0.")
+        print("  + Published checklist for v1.0.0.")
 
         cl_v1 = db.exec(select(ChecklistVersion).where(ChecklistVersion.release_id == release_v1.id)).first()
         v1_items = db.exec(select(ChecklistItem).where(ChecklistItem.checklist_version_id == cl_v1.id)).all()
@@ -463,7 +488,7 @@ def seed_demo_workspace():
         )
 
         # Start Session, Consent, and Record rrweb events
-        session_v1, raw_token_v1 = start_execution_session(
+        session_v1, _ = start_execution_session(
             db=db,
             assignment_id=ac05_v1_assign.id,
             tester_id=tester_user.id
@@ -662,7 +687,7 @@ def seed_demo_workspace():
         record_audit("issue_resolved", pm_user, synced_v1_issue.id, {"status": "resolved", "reconciled_build": "v2.0.0"})
         record_audit("release_approved", owner_user, release_v2.id, {"build_id": "v2.0.0", "digest": approval.canonical_digest})
         db.commit()
-        print(f"  + Release signed off by Eleanor Vance (VP Product / Business Owner).")
+        print("  + Release signed off by Eleanor Vance (VP Product / Business Owner).")
         print(f"  + Immutable SHA-256 Digest: {approval.canonical_digest}")
         print(f"  + Audit PDF Certificate: {approval.report_path}")
 
@@ -671,7 +696,7 @@ def seed_demo_workspace():
     print("=" * 60)
     print(f"\nOrganization:  {DEMO_ORG_NAME}")
     print(f"Project:       {DEMO_PROJECT_NAME} (Key: {DEMO_PROJECT_KEY})")
-    print(f"Password:      {DEMO_PASSWORD}")
+    print("Password:      [provided via local environment]")
     print("\nDemonstration Role Logins:")
     for u in DEMO_USERS:
         print(f"  - {u['roles'][0].upper():<8} : {u['email']:<35} ({u['full_name']})")

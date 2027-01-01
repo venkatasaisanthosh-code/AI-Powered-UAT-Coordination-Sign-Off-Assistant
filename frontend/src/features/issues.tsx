@@ -1,13 +1,27 @@
-import { useState, useEffect } from "react"
-import { useParams, Link } from "@tanstack/react-router"
-import { api, errorMessage } from "../lib/api"
+import { Link, useParams } from "@tanstack/react-router"
+import { useCallback, useEffect, useState } from "react"
+import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "../components/ui/dialog"
 import { Input } from "../components/ui/input"
 import { Label } from "../components/ui/label"
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../components/ui/card"
-import { Alert, AlertTitle, AlertDescription } from "../components/ui/alert"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "../components/ui/dialog"
+import { api, errorMessage } from "../lib/api"
 
 export function JiraIssueCenter() {
   const { releaseId } = useParams({ strict: false }) as { releaseId: string }
@@ -16,25 +30,25 @@ export function JiraIssueCenter() {
   const [reminders, setReminders] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  
+
   // New issue form state
   const [openModal, setOpenModal] = useState(false)
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [severity, setSeverity] = useState("major")
   const [submitting, setSubmitting] = useState(false)
-  
+
   // Syncing state
   const [syncingId, setSyncingId] = useState<string | null>(null)
   const [reminderStatus, setReminderStatus] = useState<string | null>(null)
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       setLoading(true)
       const [rel, iss, rem] = await Promise.all([
         api.getRelease(releaseId),
         api.listReleaseIssues(releaseId),
-        api.listReminders(releaseId)
+        api.listReminders(releaseId),
       ])
       setRelease(rel)
       setIssues(iss)
@@ -45,13 +59,13 @@ export function JiraIssueCenter() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [releaseId])
 
   useEffect(() => {
     if (releaseId) {
       loadData()
     }
-  }, [releaseId])
+  }, [releaseId, loadData])
 
   const handleCreateIssue = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -62,7 +76,7 @@ export function JiraIssueCenter() {
       await api.reportIssue(releaseId, {
         title,
         description,
-        severity
+        severity,
       })
       setTitle("")
       setDescription("")
@@ -92,7 +106,9 @@ export function JiraIssueCenter() {
     try {
       setReminderStatus("Evaluating deadlines...")
       const res = await api.triggerReminders(releaseId)
-      setReminderStatus(`Dispatched ${res.dispatched_count} reminder(s) to Mailpit inbox.`)
+      setReminderStatus(
+        `Dispatched ${res.dispatched_count} reminder(s) to Mailpit inbox.`,
+      )
       await loadData()
     } catch (err) {
       setError(errorMessage(err))
@@ -103,11 +119,23 @@ export function JiraIssueCenter() {
   const getSeverityBadge = (sev: string) => {
     switch (sev.toLowerCase()) {
       case "critical":
-        return <Badge className="bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30">Critical</Badge>
+        return (
+          <Badge className="bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30">
+            Critical
+          </Badge>
+        )
       case "major":
-        return <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30">Major</Badge>
+        return (
+          <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30">
+            Major
+          </Badge>
+        )
       case "minor":
-        return <Badge className="bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30">Minor</Badge>
+        return (
+          <Badge className="bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30">
+            Minor
+          </Badge>
+        )
       default:
         return <Badge variant="outline">{sev}</Badge>
     }
@@ -116,11 +144,23 @@ export function JiraIssueCenter() {
   const getSyncStatusBadge = (status: string) => {
     switch (status) {
       case "synced":
-        return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">Synced</Badge>
+        return (
+          <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
+            Synced
+          </Badge>
+        )
       case "syncing":
-        return <Badge className="bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30">Syncing...</Badge>
+        return (
+          <Badge className="bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30">
+            Syncing...
+          </Badge>
+        )
       case "sync_failed":
-        return <Badge className="bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30">Sync Failed</Badge>
+        return (
+          <Badge className="bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30">
+            Sync Failed
+          </Badge>
+        )
       default:
         return <Badge variant="outline">Pending Outbox</Badge>
     }
@@ -143,21 +183,31 @@ export function JiraIssueCenter() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight">Jira Issue Center</h1>
-            <Badge variant="outline" className="font-mono">{release?.build_id}</Badge>
+            <h1 className="text-2xl font-bold tracking-tight">
+              Jira Issue Center
+            </h1>
+            <Badge variant="outline" className="font-mono">
+              {release?.build_id}
+            </Badge>
           </div>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Reconcile defects, track bidirectional Jira synchronization, and manage UAT reminders.
+            Reconcile defects, track bidirectional Jira synchronization, and
+            manage UAT reminders.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <Link to="/app/releases/$releaseId" params={{ releaseId }}>
-            <Button variant="outline" size="sm">Release Command Center</Button>
+            <Button variant="outline" size="sm">
+              Release Command Center
+            </Button>
           </Link>
           <Dialog open={openModal} onOpenChange={setOpenModal}>
             <DialogTrigger asChild>
-              <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white">
+              <Button
+                size="sm"
+                className="bg-indigo-600 hover:bg-indigo-700 text-white"
+              >
                 + Report Defect
               </Button>
             </DialogTrigger>
@@ -166,7 +216,8 @@ export function JiraIssueCenter() {
                 <DialogHeader>
                   <DialogTitle>Report Defect to Jira</DialogTitle>
                   <DialogDescription>
-                    Creates a tracked issue in AcceptIQ and enqueues a durable background sync to Jira.
+                    Creates a tracked issue in AcceptIQ and enqueues a durable
+                    background sync to Jira.
                   </DialogDescription>
                 </DialogHeader>
 
@@ -190,15 +241,23 @@ export function JiraIssueCenter() {
                       onChange={(e) => setSeverity(e.target.value)}
                       className="w-full px-3 py-2 text-sm border rounded-md bg-background"
                     >
-                      <option value="critical">Critical (Blocks release sign-off)</option>
-                      <option value="major">Major (High impact regression)</option>
-                      <option value="minor">Minor (Low priority UI/cosmetic)</option>
+                      <option value="critical">
+                        Critical (Blocks release sign-off)
+                      </option>
+                      <option value="major">
+                        Major (High impact regression)
+                      </option>
+                      <option value="minor">
+                        Minor (Low priority UI/cosmetic)
+                      </option>
                       <option value="trivial">Trivial</option>
                     </select>
                   </div>
 
                   <div className="space-y-1">
-                    <Label htmlFor="description">Steps to Reproduce / Details</Label>
+                    <Label htmlFor="description">
+                      Steps to Reproduce / Details
+                    </Label>
                     <textarea
                       id="description"
                       rows={4}
@@ -211,8 +270,18 @@ export function JiraIssueCenter() {
                 </div>
 
                 <DialogFooter>
-                  <Button type="button" variant="outline" onClick={() => setOpenModal(false)}>Cancel</Button>
-                  <Button type="submit" disabled={submitting} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setOpenModal(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={submitting}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                  >
                     {submitting ? "Saving..." : "Queue Jira Sync"}
                   </Button>
                 </DialogFooter>
@@ -237,9 +306,12 @@ export function JiraIssueCenter() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle className="text-lg">Tracked Defects & Outbox Queue</CardTitle>
+                  <CardTitle className="text-lg">
+                    Tracked Defects & Outbox Queue
+                  </CardTitle>
                   <CardDescription>
-                    All issues logged against this release cycle with synchronization state.
+                    All issues logged against this release cycle with
+                    synchronization state.
                   </CardDescription>
                 </div>
                 <Badge variant="secondary">{issues.length} Issues</Badge>
@@ -248,13 +320,21 @@ export function JiraIssueCenter() {
             <CardContent>
               {issues.length === 0 ? (
                 <div className="text-center py-12 border border-dashed rounded-lg space-y-2">
-                  <p className="text-sm font-medium text-slate-600 dark:text-slate-400">No defects filed for this release.</p>
-                  <p className="text-xs text-slate-500">Defects filed from execution evidence or manually will appear here.</p>
+                  <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                    No defects filed for this release.
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Defects filed from execution evidence or manually will
+                    appear here.
+                  </p>
                 </div>
               ) : (
                 <div className="divide-y border rounded-lg">
                   {issues.map((iss) => (
-                    <div key={iss.id} className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div
+                      key={iss.id}
+                      className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    >
                       <div className="space-y-1.5 flex-1">
                         <div className="flex items-center gap-2">
                           {iss.external_key ? (
@@ -268,12 +348,17 @@ export function JiraIssueCenter() {
                               <span className="text-[10px]">↗</span>
                             </a>
                           ) : (
-                            <span className="font-mono text-xs text-slate-400">QUEUED</span>
+                            <span className="font-mono text-xs text-slate-400">
+                              QUEUED
+                            </span>
                           )}
                           {getSeverityBadge(iss.severity)}
                           {getSyncStatusBadge(iss.status)}
                           {iss.sync_metadata?.is_simulated && (
-                            <Badge variant="outline" className="text-xs text-amber-600 border-amber-300">
+                            <Badge
+                              variant="outline"
+                              className="text-xs text-amber-600 border-amber-300"
+                            >
                               Sandbox Adapter
                             </Badge>
                           )}
@@ -281,7 +366,9 @@ export function JiraIssueCenter() {
 
                         <p className="text-sm font-semibold">{iss.title}</p>
                         {iss.description && (
-                          <p className="text-xs text-slate-500 line-clamp-2">{iss.description}</p>
+                          <p className="text-xs text-slate-500 line-clamp-2">
+                            {iss.description}
+                          </p>
                         )}
 
                         {iss.last_sync_error && (
@@ -298,7 +385,11 @@ export function JiraIssueCenter() {
                           disabled={syncingId === iss.id}
                           onClick={() => handleSyncIssue(iss.id)}
                         >
-                          {syncingId === iss.id ? "Syncing..." : iss.status === "synced" ? "Re-sync" : "Sync Jira"}
+                          {syncingId === iss.id
+                            ? "Syncing..."
+                            : iss.status === "synced"
+                              ? "Re-sync"
+                              : "Sync Jira"}
                         </Button>
                       </div>
                     </div>
@@ -316,20 +407,25 @@ export function JiraIssueCenter() {
             <CardHeader className="pb-3">
               <CardTitle className="text-lg">Deadline Reminders</CardTitle>
               <CardDescription>
-                Automated notification tiers (72h, 24h, 4h, overdue) dispatched to assigned testers.
+                Automated notification tiers (72h, 24h, 4h, overdue) dispatched
+                to assigned testers.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded border space-y-1">
                 <span className="text-xs text-slate-400">Release Deadline</span>
                 <p className="text-sm font-semibold">
-                  {release?.deadline ? new Date(release.deadline).toLocaleString() : "No deadline set"}
+                  {release?.deadline
+                    ? new Date(release.deadline).toLocaleString()
+                    : "No deadline set"}
                 </p>
               </div>
 
               {reminderStatus && (
                 <Alert className="bg-indigo-500/10 border-indigo-500/30 text-indigo-900 dark:text-indigo-200">
-                  <AlertDescription className="text-xs">{reminderStatus}</AlertDescription>
+                  <AlertDescription className="text-xs">
+                    {reminderStatus}
+                  </AlertDescription>
                 </Alert>
               )}
 
@@ -347,12 +443,19 @@ export function JiraIssueCenter() {
                   Dispatch Log ({reminders.length})
                 </h4>
                 {reminders.length === 0 ? (
-                  <p className="text-xs text-slate-500 italic">No reminders triggered yet.</p>
+                  <p className="text-xs text-slate-500 italic">
+                    No reminders triggered yet.
+                  </p>
                 ) : (
                   <div className="space-y-2">
                     {reminders.map((rem) => (
-                      <div key={rem.id} className="p-2 border rounded text-xs flex items-center justify-between">
-                        <Badge variant="outline">{rem.tier.toUpperCase()}</Badge>
+                      <div
+                        key={rem.id}
+                        className="p-2 border rounded text-xs flex items-center justify-between"
+                      >
+                        <Badge variant="outline">
+                          {rem.tier.toUpperCase()}
+                        </Badge>
                         <span className="text-slate-400 font-mono text-[11px]">
                           {new Date(rem.dispatched_at).toLocaleTimeString()}
                         </span>
@@ -369,20 +472,31 @@ export function JiraIssueCenter() {
             <CardHeader className="pb-3">
               <CardTitle className="text-lg">Integration Sandbox</CardTitle>
               <CardDescription>
-                Zero-credential fixture adapter status for development and testing.
+                Zero-credential fixture adapter status for development and
+                testing.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 text-xs text-slate-500">
               <p>
-                <strong className="text-slate-700 dark:text-slate-300">Jira Adapter:</strong>{" "}
-                <span className="font-mono text-amber-600">SandboxJiraAdapter (Active)</span>
+                <strong className="text-slate-700 dark:text-slate-300">
+                  Jira Adapter:
+                </strong>{" "}
+                <span className="font-mono text-amber-600">
+                  SandboxJiraAdapter (Active)
+                </span>
               </p>
               <p>
-                <strong className="text-slate-700 dark:text-slate-300">Mail Service:</strong>{" "}
-                <span className="font-mono text-indigo-600">Mailpit (127.0.0.1:1025)</span>
+                <strong className="text-slate-700 dark:text-slate-300">
+                  Mail Service:
+                </strong>{" "}
+                <span className="font-mono text-indigo-600">
+                  Mailpit (127.0.0.1:1025)
+                </span>
               </p>
               <p className="text-[11px] text-slate-400 pt-2 border-t">
-                Live external writes are disabled in local sandbox mode. When enterprise credentials are provided via environment variables, live Jira REST API v3 syncing activates automatically.
+                Live external writes are disabled in local sandbox mode. When
+                enterprise credentials are provided via environment variables,
+                live Jira REST API v3 syncing activates automatically.
               </p>
             </CardContent>
           </Card>

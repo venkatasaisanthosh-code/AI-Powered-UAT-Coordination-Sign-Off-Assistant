@@ -1,12 +1,18 @@
-import { useState, useEffect } from "react"
-import { useParams, Link } from "@tanstack/react-router"
-import { api } from "../lib/api"
+import { Link, useParams } from "@tanstack/react-router"
+import { useCallback, useEffect, useState } from "react"
+import { RRWebPlayerView } from "../components/RRWebPlayerView"
+import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../components/ui/card"
-import { Alert, AlertTitle, AlertDescription } from "../components/ui/alert"
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "../components/ui/tabs"
-import { RRWebPlayerView } from "../components/RRWebPlayerView"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs"
+import { api } from "../lib/api"
 
 export function EvidenceInspector() {
   const { sessionId } = useParams({ strict: false }) as { sessionId: string }
@@ -15,9 +21,11 @@ export function EvidenceInspector() {
   const [evaluating, setEvaluating] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<"replay" | "timeline" | "artifacts" | "raw">("replay")
+  const [activeTab, setActiveTab] = useState<
+    "replay" | "timeline" | "artifacts" | "raw"
+  >("replay")
 
-  const loadSession = async () => {
+  const loadSession = useCallback(async () => {
     try {
       setLoading(true)
       const res = await api.get<any>(`/sessions/${sessionId}`)
@@ -28,13 +36,13 @@ export function EvidenceInspector() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [sessionId])
 
   useEffect(() => {
     if (sessionId) {
       loadSession()
     }
-  }, [sessionId])
+  }, [sessionId, loadSession])
 
   const handleSubmitEvaluation = async () => {
     try {
@@ -63,7 +71,7 @@ export function EvidenceInspector() {
         body: formData,
         headers: {
           // session cookie is sent automatically by browser
-        }
+        },
       })
       if (!res.ok) {
         throw new Error(`Upload failed with status ${res.status}`)
@@ -112,13 +120,29 @@ export function EvidenceInspector() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "verified":
-        return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">Verified</Badge>
+        return (
+          <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
+            Verified
+          </Badge>
+        )
       case "inconsistent":
-        return <Badge className="bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30">Contradictory / Defect</Badge>
+        return (
+          <Badge className="bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30">
+            Contradictory / Defect
+          </Badge>
+        )
       case "insufficient":
-        return <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30">Insufficient Evidence</Badge>
+        return (
+          <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30">
+            Insufficient Evidence
+          </Badge>
+        )
       case "no_evidence":
-        return <Badge className="bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30">No Evidence</Badge>
+        return (
+          <Badge className="bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30">
+            No Evidence
+          </Badge>
+        )
       default:
         return <Badge variant="outline">{status}</Badge>
     }
@@ -127,13 +151,29 @@ export function EvidenceInspector() {
   const getAssuranceBadge = (level: string) => {
     switch (level) {
       case "L4":
-        return <Badge className="bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30 font-mono font-semibold">L4 Trusted Backend</Badge>
+        return (
+          <Badge className="bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30 font-mono font-semibold">
+            L4 Trusted Backend
+          </Badge>
+        )
       case "L3":
-        return <Badge className="bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30 font-mono font-semibold">L3 Consented Session</Badge>
+        return (
+          <Badge className="bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30 font-mono font-semibold">
+            L3 Consented Session
+          </Badge>
+        )
       case "L2":
-        return <Badge className="bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30 font-mono font-semibold">L2 Artifact Support</Badge>
+        return (
+          <Badge className="bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30 font-mono font-semibold">
+            L2 Artifact Support
+          </Badge>
+        )
       case "L1":
-        return <Badge className="bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30 font-mono font-semibold">L1 Self-Reported</Badge>
+        return (
+          <Badge className="bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30 font-mono font-semibold">
+            L1 Self-Reported
+          </Badge>
+        )
       default:
         return <Badge variant="outline">None</Badge>
     }
@@ -145,7 +185,9 @@ export function EvidenceInspector() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight">Evidence Inspector</h1>
+            <h1 className="text-2xl font-bold tracking-tight">
+              Evidence Inspector
+            </h1>
             {getStatusBadge(session.verification_status)}
             {getAssuranceBadge(session.achieved_assurance_level)}
             {session.is_demo_fixture && (
@@ -155,14 +197,23 @@ export function EvidenceInspector() {
             )}
           </div>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Session ID: <span className="font-mono text-xs">{session.id}</span> • Build: <span className="font-mono text-xs font-semibold">{session.build_id}</span>
+            Session ID: <span className="font-mono text-xs">{session.id}</span>{" "}
+            • Build:{" "}
+            <span className="font-mono text-xs font-semibold">
+              {session.build_id}
+            </span>
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           {session.release_id && (
-            <Link to="/app/releases/$releaseId" params={{ releaseId: session.release_id }}>
-              <Button variant="outline" size="sm">Return to Release</Button>
+            <Link
+              to="/app/releases/$releaseId"
+              params={{ releaseId: session.release_id }}
+            >
+              <Button variant="outline" size="sm">
+                Return to Release
+              </Button>
             </Link>
           )}
           <Button
@@ -183,7 +234,9 @@ export function EvidenceInspector() {
             <span>Synthetic Demonstration Provenance</span>
           </AlertTitle>
           <AlertDescription className="text-xs">
-            This evidence record belongs to an isolated demonstration fixture. Recorded sessions, events, and artifacts are synthetic and intended solely for platform evaluation.
+            This evidence record belongs to an isolated demonstration fixture.
+            Recorded sessions, events, and artifacts are synthetic and intended
+            solely for platform evaluation.
           </AlertDescription>
         </Alert>
       )}
@@ -196,24 +249,38 @@ export function EvidenceInspector() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle className="text-lg">Execution Evidence Feed</CardTitle>
+                  <CardTitle className="text-lg">
+                    Execution Evidence Feed
+                  </CardTitle>
                   <CardDescription>
-                    Contextual browser actions, DOM events, and authenticated backend events.
+                    Contextual browser actions, DOM events, and authenticated
+                    backend events.
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant={session.consent_given ? "default" : "secondary"}>
-                    {session.consent_given ? "✓ Consented Session" : "No Consent"}
+                  <Badge
+                    variant={session.consent_given ? "default" : "secondary"}
+                  >
+                    {session.consent_given
+                      ? "✓ Consented Session"
+                      : "No Consent"}
                   </Badge>
                 </div>
               </div>
             </CardHeader>
             <CardContent>
-              <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
+              <Tabs
+                value={activeTab}
+                onValueChange={(v) => setActiveTab(v as any)}
+              >
                 <TabsList className="mb-4">
                   <TabsTrigger value="replay">Session Replay</TabsTrigger>
-                  <TabsTrigger value="timeline">Events ({events.length})</TabsTrigger>
-                  <TabsTrigger value="artifacts">Artifacts ({artifacts.length})</TabsTrigger>
+                  <TabsTrigger value="timeline">
+                    Events ({events.length})
+                  </TabsTrigger>
+                  <TabsTrigger value="artifacts">
+                    Artifacts ({artifacts.length})
+                  </TabsTrigger>
                   <TabsTrigger value="raw">Raw Inspection</TabsTrigger>
                 </TabsList>
 
@@ -224,39 +291,57 @@ export function EvidenceInspector() {
                 <TabsContent value="timeline" className="space-y-4">
                   {events.length === 0 ? (
                     <div className="text-center py-10 border border-dashed rounded-lg">
-                      <p className="text-sm text-slate-500">No events captured for this session yet.</p>
-                      <p className="text-xs text-slate-400 mt-1">Events stream automatically from the staging app or SDK.</p>
+                      <p className="text-sm text-slate-500">
+                        No events captured for this session yet.
+                      </p>
+                      <p className="text-xs text-slate-400 mt-1">
+                        Events stream automatically from the staging app or SDK.
+                      </p>
                     </div>
                   ) : (
                     <div className="relative border-l border-slate-200 dark:border-slate-800 ml-4 pl-4 space-y-6">
                       {events.map((evt: any) => {
-                        const isBackend = evt.trust_tier === "authenticated_backend"
+                        const isBackend =
+                          evt.trust_tier === "authenticated_backend"
                         return (
                           <div key={evt.id} className="relative group">
                             {/* Dot on timeline */}
-                            <div className={`absolute -left-[23px] top-1.5 w-3 h-3 rounded-full border-2 bg-white dark:bg-slate-900 ${isBackend ? "border-purple-600 bg-purple-100" : "border-blue-500"}`} />
-                            
+                            <div
+                              className={`absolute -left-[23px] top-1.5 w-3 h-3 rounded-full border-2 bg-white dark:bg-slate-900 ${isBackend ? "border-purple-600 bg-purple-100" : "border-blue-500"}`}
+                            />
+
                             <div className="bg-slate-50 dark:bg-slate-900/60 p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 space-y-2">
                               <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
-                                  <span className="font-semibold text-sm">{evt.event_type}</span>
-                                  <Badge variant="outline" className={`text-xs ${isBackend ? "text-purple-600 border-purple-300" : "text-blue-600 border-blue-300"}`}>
+                                  <span className="font-semibold text-sm">
+                                    {evt.event_type}
+                                  </span>
+                                  <Badge
+                                    variant="outline"
+                                    className={`text-xs ${isBackend ? "text-purple-600 border-purple-300" : "text-blue-600 border-blue-300"}`}
+                                  >
                                     {evt.trust_tier}
                                   </Badge>
                                 </div>
                                 <span className="text-xs text-slate-400 font-mono">
-                                  {new Date(evt.occurred_at).toLocaleTimeString()}
+                                  {new Date(
+                                    evt.occurred_at,
+                                  ).toLocaleTimeString()}
                                 </span>
                               </div>
 
                               {/* Payload Preview */}
                               <div className="bg-slate-100 dark:bg-slate-950 p-2.5 rounded text-xs font-mono overflow-x-auto text-slate-700 dark:text-slate-300">
-                                <pre>{JSON.stringify(evt.payload, null, 2)}</pre>
+                                <pre>
+                                  {JSON.stringify(evt.payload, null, 2)}
+                                </pre>
                               </div>
 
                               <div className="flex items-center justify-between text-[11px] text-slate-400">
                                 <span>Source: {evt.source}</span>
-                                <span className="font-mono">Hash: {evt.hash?.slice(0, 16)}...</span>
+                                <span className="font-mono">
+                                  Hash: {evt.hash?.slice(0, 16)}...
+                                </span>
                               </div>
                             </div>
                           </div>
@@ -269,8 +354,12 @@ export function EvidenceInspector() {
                 <TabsContent value="artifacts" className="space-y-4">
                   <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-900/50 rounded-lg border">
                     <div>
-                      <p className="text-sm font-medium">Attach Supporting Evidence</p>
-                      <p className="text-xs text-slate-500">Screenshots, network HARs, or session dumps</p>
+                      <p className="text-sm font-medium">
+                        Attach Supporting Evidence
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        Screenshots, network HARs, or session dumps
+                      </p>
                     </div>
                     <div>
                       <input
@@ -281,8 +370,15 @@ export function EvidenceInspector() {
                         disabled={uploading}
                       />
                       <label htmlFor="artifact-upload">
-                        <Button variant="outline" size="sm" asChild disabled={uploading}>
-                          <span>{uploading ? "Uploading..." : "Upload File"}</span>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          asChild
+                          disabled={uploading}
+                        >
+                          <span>
+                            {uploading ? "Uploading..." : "Upload File"}
+                          </span>
                         </Button>
                       </label>
                     </div>
@@ -295,17 +391,25 @@ export function EvidenceInspector() {
                   ) : (
                     <div className="grid grid-cols-1 gap-3">
                       {artifacts.map((art: any) => (
-                        <div key={art.id} className="p-3 border rounded-lg flex items-center justify-between">
+                        <div
+                          key={art.id}
+                          className="p-3 border rounded-lg flex items-center justify-between"
+                        >
                           <div className="space-y-1">
-                            <p className="text-sm font-medium">{art.filename}</p>
+                            <p className="text-sm font-medium">
+                              {art.filename}
+                            </p>
                             <p className="text-xs text-slate-400 font-mono">
                               SHA256: {art.sha256}
                             </p>
                             <p className="text-xs text-slate-500">
-                              {(art.file_size / 1024).toFixed(1)} KB • {art.content_type}
+                              {(art.file_size / 1024).toFixed(1)} KB •{" "}
+                              {art.content_type}
                             </p>
                           </div>
-                          <Badge variant="outline" className="text-cyan-600">L2 Checksum</Badge>
+                          <Badge variant="outline" className="text-cyan-600">
+                            L2 Checksum
+                          </Badge>
                         </div>
                       ))}
                     </div>
@@ -314,7 +418,13 @@ export function EvidenceInspector() {
 
                 <TabsContent value="raw">
                   <div className="bg-slate-950 text-slate-200 p-4 rounded-lg font-mono text-xs overflow-x-auto">
-                    <pre>{JSON.stringify({ session, assignment, item, events, artifacts }, null, 2)}</pre>
+                    <pre>
+                      {JSON.stringify(
+                        { session, assignment, item, events, artifacts },
+                        null,
+                        2,
+                      )}
+                    </pre>
                   </div>
                 </TabsContent>
               </Tabs>
@@ -328,7 +438,8 @@ export function EvidenceInspector() {
             <CardHeader className="pb-3">
               <CardTitle className="text-lg">Verification Assessment</CardTitle>
               <CardDescription>
-                Deterministic evaluation against checklist item policy and rules.
+                Deterministic evaluation against checklist item policy and
+                rules.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
@@ -338,10 +449,16 @@ export function EvidenceInspector() {
                   <span className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400">
                     {item.criterion_key || "AC-ITEM"}
                   </span>
-                  <Badge variant="outline">Policy: {item.min_assurance_level || "L3"}</Badge>
+                  <Badge variant="outline">
+                    Policy: {item.min_assurance_level || "L3"}
+                  </Badge>
                 </div>
-                <p className="text-sm font-semibold">{item.title || "Checklist Item"}</p>
-                <p className="text-xs text-slate-500">{item.expected_outcome || "Expected business outcome."}</p>
+                <p className="text-sm font-semibold">
+                  {item.title || "Checklist Item"}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {item.expected_outcome || "Expected business outcome."}
+                </p>
               </div>
 
               {/* Status Outcome Card */}
@@ -351,7 +468,8 @@ export function EvidenceInspector() {
                     <span>✓</span> Verification Succeeded (Pass)
                   </AlertTitle>
                   <AlertDescription className="text-xs mt-1">
-                    {session.verification_reason || "All deterministic criteria and assurance levels satisfied."}
+                    {session.verification_reason ||
+                      "All deterministic criteria and assurance levels satisfied."}
                   </AlertDescription>
                 </Alert>
               )}
@@ -362,7 +480,8 @@ export function EvidenceInspector() {
                     <span>⚠</span> Contradictory Outcome / Defect Detected
                   </AlertTitle>
                   <AlertDescription className="text-xs mt-1">
-                    {session.verification_reason || "Observed backend attributes directly contradicted acceptance policy."}
+                    {session.verification_reason ||
+                      "Observed backend attributes directly contradicted acceptance policy."}
                   </AlertDescription>
                 </Alert>
               )}
@@ -373,57 +492,97 @@ export function EvidenceInspector() {
                     <span>!</span> Insufficient Assurance Level
                   </AlertTitle>
                   <AlertDescription className="text-xs mt-1">
-                    {session.verification_reason || "Evidence did not satisfy required policy assurance tier."}
+                    {session.verification_reason ||
+                      "Evidence did not satisfy required policy assurance tier."}
                   </AlertDescription>
                 </Alert>
               )}
 
               {/* Deterministic Rule Details */}
               <div className="space-y-2 border-t pt-4">
-                <h4 className="text-xs font-semibold uppercase text-slate-400 tracking-wider">Deterministic Rule Spec</h4>
+                <h4 className="text-xs font-semibold uppercase text-slate-400 tracking-wider">
+                  Deterministic Rule Spec
+                </h4>
                 {item.verification_rule ? (
                   <div className="p-3 bg-slate-900 text-slate-100 rounded-md font-mono text-xs space-y-1.5">
                     <div>
                       <span className="text-purple-400">Trusted Event:</span>{" "}
-                      <span>{item.verification_rule.trusted_event || "None"}</span>
+                      <span>
+                        {item.verification_rule.trusted_event || "None"}
+                      </span>
                     </div>
                     <div>
                       <span className="text-emerald-400">Predicate:</span>{" "}
-                      <span className="text-yellow-200">{item.verification_rule.predicate || "None"}</span>
+                      <span className="text-yellow-200">
+                        {item.verification_rule.predicate || "None"}
+                      </span>
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-500 italic">No automated backend rule attached. Assessed via session/artifact policy.</p>
+                  <p className="text-xs text-slate-500 italic">
+                    No automated backend rule attached. Assessed via
+                    session/artifact policy.
+                  </p>
                 )}
               </div>
 
               {/* Assurance Matrix Table */}
               <div className="space-y-2 border-t pt-4">
-                <h4 className="text-xs font-semibold uppercase text-slate-400 tracking-wider">Assurance Hierarchy</h4>
+                <h4 className="text-xs font-semibold uppercase text-slate-400 tracking-wider">
+                  Assurance Hierarchy
+                </h4>
                 <div className="space-y-1.5 text-xs">
-                  <div className={`p-2 rounded flex items-center justify-between ${session.achieved_assurance_level === "L4" ? "bg-purple-500/15 font-semibold text-purple-700 dark:text-purple-300" : "text-slate-500"}`}>
+                  <div
+                    className={`p-2 rounded flex items-center justify-between ${session.achieved_assurance_level === "L4" ? "bg-purple-500/15 font-semibold text-purple-700 dark:text-purple-300" : "text-slate-500"}`}
+                  >
                     <span>L4 — Authenticated Backend Outcome</span>
-                    <span>{session.achieved_assurance_level === "L4" ? "Achieved" : "—"}</span>
+                    <span>
+                      {session.achieved_assurance_level === "L4"
+                        ? "Achieved"
+                        : "—"}
+                    </span>
                   </div>
-                  <div className={`p-2 rounded flex items-center justify-between ${session.achieved_assurance_level === "L3" ? "bg-blue-500/15 font-semibold text-blue-700 dark:text-blue-300" : "text-slate-500"}`}>
+                  <div
+                    className={`p-2 rounded flex items-center justify-between ${session.achieved_assurance_level === "L3" ? "bg-blue-500/15 font-semibold text-blue-700 dark:text-blue-300" : "text-slate-500"}`}
+                  >
                     <span>L3 — Consented Session Recording</span>
-                    <span>{session.achieved_assurance_level === "L3" ? "Achieved" : "—"}</span>
+                    <span>
+                      {session.achieved_assurance_level === "L3"
+                        ? "Achieved"
+                        : "—"}
+                    </span>
                   </div>
-                  <div className={`p-2 rounded flex items-center justify-between ${session.achieved_assurance_level === "L2" ? "bg-cyan-500/15 font-semibold text-cyan-700 dark:text-cyan-300" : "text-slate-500"}`}>
+                  <div
+                    className={`p-2 rounded flex items-center justify-between ${session.achieved_assurance_level === "L2" ? "bg-cyan-500/15 font-semibold text-cyan-700 dark:text-cyan-300" : "text-slate-500"}`}
+                  >
                     <span>L2 — Cryptographic Artifact Support</span>
-                    <span>{session.achieved_assurance_level === "L2" ? "Achieved" : "—"}</span>
+                    <span>
+                      {session.achieved_assurance_level === "L2"
+                        ? "Achieved"
+                        : "—"}
+                    </span>
                   </div>
-                  <div className={`p-2 rounded flex items-center justify-between ${session.achieved_assurance_level === "L1" ? "bg-slate-500/15 font-semibold text-slate-700 dark:text-slate-300" : "text-slate-500"}`}>
+                  <div
+                    className={`p-2 rounded flex items-center justify-between ${session.achieved_assurance_level === "L1" ? "bg-slate-500/15 font-semibold text-slate-700 dark:text-slate-300" : "text-slate-500"}`}
+                  >
                     <span>L1 — Self-Reported Attestation</span>
-                    <span>{session.achieved_assurance_level === "L1" ? "Achieved" : "—"}</span>
+                    <span>
+                      {session.achieved_assurance_level === "L1"
+                        ? "Achieved"
+                        : "—"}
+                    </span>
                   </div>
                 </div>
               </div>
 
               {/* Privacy Notice */}
               <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded border text-[11px] text-slate-500">
-                <p className="font-semibold text-slate-700 dark:text-slate-300 mb-1">Privacy & Compliance</p>
-                All DOM events are scrubbed via client SDK. Credit card numbers, CVVs, passwords, and tokens are redacted before ingestion into AcceptIQ.
+                <p className="font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Privacy & Compliance
+                </p>
+                All DOM events are scrubbed via client SDK. Credit card numbers,
+                CVVs, passwords, and tokens are redacted before ingestion into
+                AcceptIQ.
               </div>
             </CardContent>
           </Card>

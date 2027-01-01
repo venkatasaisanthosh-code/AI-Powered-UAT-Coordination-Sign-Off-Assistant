@@ -1,46 +1,49 @@
 import uuid
+from unittest.mock import MagicMock, patch
+
 import httpx
 import pytest
-from unittest.mock import patch, MagicMock
+from fastapi import HTTPException
 from sqlmodel import Session, SQLModel, create_engine, select
 from sqlmodel.pool import StaticPool
 
-from fastapi import HTTPException
 from app.core.config import settings
 from app.modules.organizations.models import Organization, Project
-from app.modules.requirements.models import (
-    Document, DocumentVersion, AcceptanceCriterion,
-    AIExtractionCache, AIQuotaLedger
-)
 from app.modules.requirements.ai import (
-    extract_requirements,
+    AIProviderError,
+    CriterionExtractionItem,
+    RequirementExtractionResult,
     extract_criteria_cloudflare,
     extract_criteria_llamacpp,
-    AIProviderError,
-    AIAuthorizationError,
-    CriterionExtractionItem,
-    RequirementExtractionResult
+    extract_requirements,
 )
 from app.modules.requirements.chunking import (
     chunk_document_source_aware,
+    stitch_and_deduplicate,
     validate_and_ground_criterion,
-    stitch_and_deduplicate
+)
+from app.modules.requirements.models import (
+    AcceptanceCriterion,
+    AIExtractionCache,
+    Document,
+    DocumentVersion,
 )
 from app.modules.requirements.quota import (
+    AIQuotaExhaustedError,
     check_and_reserve_quota,
     commit_quota,
-    release_quota,
     get_quota_status,
-    AIQuotaExhaustedError
+    release_quota,
 )
 from app.modules.requirements.service import run_extraction_for_document
 from tests.test_extraction_multidomain import (
-    CAMPUSCONNECT_BRD,
+    FINTECH_ESCROW_BRD,
     HEALTHCARE_EHR_BRD,
     LOGISTICS_FLEET_BRD,
-    FINTECH_ESCROW_BRD,
-    MODIFIED_CAMPUSCONNECT_V11_BRD
+    MODIFIED_STUDENT_PORTAL_V11_BRD,
+    STUDENT_PORTAL_BRD,
 )
+
 
 # In-memory SQLite fixture for isolated testing
 @pytest.fixture
@@ -70,8 +73,8 @@ def org_and_project(db_session: Session):
     project = Project(
         id=uuid.uuid4(),
         organization_id=org.id,
-        name="CampusConnect",
-        key="CAMPUS",
+        name="Student Portal",
+        key="STUDENT",
         status="active",
         ai_processing_authorized=False
     )
@@ -82,15 +85,15 @@ def org_and_project(db_session: Session):
     doc = Document(
         id=uuid.uuid4(),
         project_id=project.id,
-        filename="CampusConnect_BRD.md",
+        filename="student_portal_brd.md",
         content_type="text/markdown",
-        file_size=len(CAMPUSCONNECT_BRD.encode()),
+        file_size=len(STUDENT_PORTAL_BRD.encode()),
         sha256="778884093d5bf802613d289196ca7657b8c2d1590fcbf50394747eb115f62153",
         status="parsed",
         parser_version="v2.0-source-aware",
         page_count=3,
-        storage_path="tenants/test/docs/campus.md",
-        extracted_text=CAMPUSCONNECT_BRD
+        storage_path="tenants/test/docs/student_portal.md",
+        extracted_text=STUDENT_PORTAL_BRD
     )
     db_session.add(doc)
     db_session.commit()
@@ -231,7 +234,7 @@ def test_llamacpp_adapter_unconfigured():
 # ==============================================================================
 
 def test_source_aware_chunking_preserves_hierarchy():
-    long_doc = CAMPUSCONNECT_BRD * 5  # Multi-chapter document
+    long_doc = STUDENT_PORTAL_BRD * 5  # Multi-chapter document
     chunks = chunk_document_source_aware(long_doc, max_chunk_chars=1200, overlap_chars=200)
     assert len(chunks) > 1
     for chunk in chunks:
@@ -250,9 +253,9 @@ def test_validate_and_ground_criterion_verbatim():
         "ambiguity": "clear",
         "missing_details": None
     }
-    grounded = validate_and_ground_criterion(criterion, CAMPUSCONNECT_BRD)
+    grounded = validate_and_ground_criterion(criterion, STUDENT_PORTAL_BRD)
     assert grounded["source_location"] != "Unverified"
-    assert grounded["source_excerpt"] in CAMPUSCONNECT_BRD
+    assert grounded["source_excerpt"] in STUDENT_PORTAL_BRD
     assert grounded["is_mandatory"] is True
 
 
@@ -267,7 +270,7 @@ def test_validate_and_ground_criterion_detects_numerical_boundaries():
         "ambiguity": "clear",
         "missing_details": None
     }
-    grounded = validate_and_ground_criterion(criterion, CAMPUSCONNECT_BRD)
+    grounded = validate_and_ground_criterion(criterion, STUDENT_PORTAL_BRD)
     assert "75%" in grounded["criterion_text"]
     assert grounded["is_mandatory"] is True
 
@@ -282,7 +285,7 @@ def test_stitch_and_deduplicate():
         {"key": "BR-02", "title": "Student data isolation", "criterion_text": "Private data isolated.", "source_excerpt": "A student must only be able to access their own attendance", "is_mandatory": True, "ambiguity": "clear", "missing_details": None},
         {"key": "BR-03", "title": "Attendance calculation", "criterion_text": "Attendance percentage calculated.", "source_excerpt": "Attendance percentage must equal attended classes", "is_mandatory": True, "ambiguity": "clear", "missing_details": None}
     ]
-    stitched = stitch_and_deduplicate([chunk1_criteria, chunk2_criteria], CAMPUSCONNECT_BRD)
+    stitched = stitch_and_deduplicate([chunk1_criteria, chunk2_criteria], STUDENT_PORTAL_BRD)
     assert len(stitched) == 3
     keys = [c["key"] for c in stitched]
     assert keys == ["BR-01", "BR-02", "BR-03"]
@@ -478,12 +481,12 @@ def test_ai_produced_criteria_strictly_draft(db_session: Session, org_and_projec
 # ==============================================================================
 
 def test_multidomain_zero_cost_heuristic_engine():
-    # 1. CampusConnect University Portal
-    campus_res = extract_requirements(CAMPUSCONNECT_BRD, mode="fixture")
-    assert campus_res.mode == "nlp_heuristic"
-    assert len(campus_res.criteria) == 10
-    assert sum(1 for c in campus_res.criteria if c.is_mandatory) == 8
-    assert sum(1 for c in campus_res.criteria if not c.is_mandatory) == 2
+    # 1. Student Portal
+    student_portal_res = extract_requirements(STUDENT_PORTAL_BRD, mode="fixture")
+    assert student_portal_res.mode == "nlp_heuristic"
+    assert len(student_portal_res.criteria) == 10
+    assert sum(1 for c in student_portal_res.criteria if c.is_mandatory) == 8
+    assert sum(1 for c in student_portal_res.criteria if not c.is_mandatory) == 2
 
     # 2. Healthcare EHR Portal
     health_res = extract_requirements(HEALTHCARE_EHR_BRD, mode="fixture")
@@ -500,7 +503,7 @@ def test_multidomain_zero_cost_heuristic_engine():
     assert len(fleet_res.criteria) == 5
     assert [c.key for c in fleet_res.criteria] == ["FLT-01", "FLT-02", "FLT-03", "FLT-04", "FLT-05"]
 
-    # 5. Modified CampusConnect BRD v1.1 (+1 requirement)
-    modified_res = extract_requirements(MODIFIED_CAMPUSCONNECT_V11_BRD, mode="fixture")
+    # 5. Modified Student Portal BRD v1.1 (+1 requirement)
+    modified_res = extract_requirements(MODIFIED_STUDENT_PORTAL_V11_BRD, mode="fixture")
     assert len(modified_res.criteria) == 11
     assert any(c.key == "BR-11" and c.title == "Emergency Campus Broadcast" for c in modified_res.criteria)

@@ -1,11 +1,17 @@
-import { useState, useEffect } from "react"
-import { useParams, Link } from "@tanstack/react-router"
-import { api, errorMessage } from "../lib/api"
+import { Link, useParams } from "@tanstack/react-router"
+import { useCallback, useEffect, useState } from "react"
+import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card"
 import { Label } from "../components/ui/label"
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../components/ui/card"
-import { Alert, AlertTitle, AlertDescription } from "../components/ui/alert"
+import { api, errorMessage } from "../lib/api"
 
 export function SignOffCenter() {
   const { releaseId } = useParams({ strict: false }) as { releaseId: string }
@@ -14,20 +20,22 @@ export function SignOffCenter() {
   const [approval, setApproval] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  
+
   // Forms
-  const [statement, setStatement] = useState("I formally approve this release for production deployment. All acceptance criteria and verified evidence have been reviewed and accepted.")
+  const [statement, setStatement] = useState(
+    "I formally approve this release for production deployment. All acceptance criteria and verified evidence have been reviewed and accepted.",
+  )
   const [rejectionReason, setRejectionReason] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [actionTab, setActionTab] = useState<"approve" | "reject">("approve")
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       setLoading(true)
       const [rel, rdy, app] = await Promise.all([
         api.getRelease(releaseId),
         api.getReadiness(releaseId),
-        api.getApproval(releaseId)
+        api.getApproval(releaseId),
       ])
       setRelease(rel)
       setReadiness(rdy)
@@ -38,13 +46,13 @@ export function SignOffCenter() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [releaseId])
 
   useEffect(() => {
     if (releaseId) {
       loadData()
     }
-  }, [releaseId])
+  }, [releaseId, loadData])
 
   const handleSignOff = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -87,8 +95,10 @@ export function SignOffCenter() {
     )
   }
 
-  const isApproved = release?.status === "approved" || approval?.action === "approved"
-  const isRejected = release?.status === "rejected" || approval?.action === "rejected"
+  const isApproved =
+    release?.status === "approved" || approval?.action === "approved"
+  const isRejected =
+    release?.status === "rejected" || approval?.action === "rejected"
   const isReady = readiness?.is_ready ?? false
   const blockers = readiness?.blockers ?? []
   const metrics = readiness?.metrics ?? {}
@@ -99,8 +109,12 @@ export function SignOffCenter() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight">Sign-Off Center</h1>
-            <Badge variant="outline" className="font-mono">{release?.build_id}</Badge>
+            <h1 className="text-2xl font-bold tracking-tight">
+              Sign-Off Center
+            </h1>
+            <Badge variant="outline" className="font-mono">
+              {release?.build_id}
+            </Badge>
             {isApproved && (
               <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
                 Approved for Release
@@ -113,7 +127,9 @@ export function SignOffCenter() {
             )}
             {!isApproved && !isRejected && (
               <Badge variant={isReady ? "default" : "secondary"}>
-                {isReady ? "Gates Passed • Ready for Sign-Off" : "Blocked by Gates"}
+                {isReady
+                  ? "Gates Passed • Ready for Sign-Off"
+                  : "Blocked by Gates"}
               </Badge>
             )}
             {(release?.is_demo_fixture || approval?.is_demo_fixture) && (
@@ -123,16 +139,21 @@ export function SignOffCenter() {
             )}
           </div>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Deterministic readiness verification, business owner approval boundary, and tamper-evident audit certification.
+            Deterministic readiness verification, business owner approval
+            boundary, and tamper-evident audit certification.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <Link to="/app/releases/$releaseId" params={{ releaseId }}>
-            <Button variant="outline" size="sm">Return to Release</Button>
+            <Button variant="outline" size="sm">
+              Return to Release
+            </Button>
           </Link>
           <Link to="/app/releases/$releaseId/issues" params={{ releaseId }}>
-            <Button variant="outline" size="sm">Jira Issue Center</Button>
+            <Button variant="outline" size="sm">
+              Jira Issue Center
+            </Button>
           </Link>
         </div>
       </div>
@@ -144,7 +165,9 @@ export function SignOffCenter() {
             <span>Synthetic Demonstration Provenance</span>
           </AlertTitle>
           <AlertDescription className="text-xs">
-            This release cycle and approval certificate belong to an isolated demonstration fixture. Approvals and audit records are synthetic and intended solely for platform evaluation.
+            This release cycle and approval certificate belong to an isolated
+            demonstration fixture. Approvals and audit records are synthetic and
+            intended solely for platform evaluation.
           </AlertDescription>
         </Alert>
       )}
@@ -166,10 +189,13 @@ export function SignOffCenter() {
                   <span>✓</span> Official Release Approval Certificate
                 </CardTitle>
                 <CardDescription className="text-emerald-700 dark:text-emerald-400">
-                  Authorized by business owner. Integrity anchored via canonical audit digest.
+                  Authorized by business owner. Integrity anchored via canonical
+                  audit digest.
                 </CardDescription>
               </div>
-              <Badge className="bg-emerald-600 text-white font-mono">VERIFIED INTEGRITY DIGEST</Badge>
+              <Badge className="bg-emerald-600 text-white font-mono">
+                VERIFIED INTEGRITY DIGEST
+              </Badge>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -178,9 +204,14 @@ export function SignOffCenter() {
                 "{approval.statement}"
               </p>
               <div className="flex flex-wrap items-center justify-between text-xs text-slate-500 pt-2 border-t gap-2">
-                <span>Authorized at: {new Date(approval.created_at).toUTCString()}</span>
+                <span>
+                  Authorized at: {new Date(approval.created_at).toUTCString()}
+                </span>
                 <span className="font-mono">
-                  SHA-256 Integrity Digest: <strong className="text-slate-800 dark:text-slate-200">{approval.canonical_digest}</strong>
+                  SHA-256 Integrity Digest:{" "}
+                  <strong className="text-slate-800 dark:text-slate-200">
+                    {approval.canonical_digest}
+                  </strong>
                 </span>
               </div>
             </div>
@@ -200,9 +231,7 @@ export function SignOffCenter() {
                 target="_blank"
                 rel="noreferrer"
               >
-                <Button variant="outline">
-                  Download Canonical JSON Audit
-                </Button>
+                <Button variant="outline">Download Canonical JSON Audit</Button>
               </a>
             </div>
           </CardContent>
@@ -212,11 +241,14 @@ export function SignOffCenter() {
       {/* Rejection Notice (if rejected) */}
       {isRejected && approval && (
         <Alert variant="destructive">
-          <AlertTitle className="font-bold">Release Rejected by Business Owner</AlertTitle>
+          <AlertTitle className="font-bold">
+            Release Rejected by Business Owner
+          </AlertTitle>
           <AlertDescription className="mt-1">
             Reason: "{approval.statement}"
             <br />
-            The release has been returned to review. Please address the defects or regressions and register a new build.
+            The release has been returned to review. Please address the defects
+            or regressions and register a new build.
           </AlertDescription>
         </Alert>
       )}
@@ -228,12 +260,18 @@ export function SignOffCenter() {
           <p className="text-2xl font-bold mt-1">
             {metrics.passed_mandatory ?? 0} / {metrics.mandatory_count ?? 0}
           </p>
-          <span className="text-[11px] text-slate-500">Must be 100% to pass</span>
+          <span className="text-[11px] text-slate-500">
+            Must be 100% to pass
+          </span>
         </Card>
 
         <Card className="p-4">
-          <span className="text-xs text-slate-400">Open Critical / Major Defects</span>
-          <p className={`text-2xl font-bold mt-1 ${(metrics.critical_major_open ?? 0) > 0 ? "text-rose-600" : "text-emerald-600"}`}>
+          <span className="text-xs text-slate-400">
+            Open Critical / Major Defects
+          </span>
+          <p
+            className={`text-2xl font-bold mt-1 ${(metrics.critical_major_open ?? 0) > 0 ? "text-rose-600" : "text-emerald-600"}`}
+          >
             {metrics.critical_major_open ?? 0}
           </p>
           <span className="text-[11px] text-slate-500">Must be 0 to pass</span>
@@ -244,15 +282,23 @@ export function SignOffCenter() {
           <p className="text-2xl font-bold mt-1">
             {metrics.passed_total ?? 0} / {metrics.total_items ?? 0}
           </p>
-          <span className="text-[11px] text-slate-500">Across all priority tiers</span>
+          <span className="text-[11px] text-slate-500">
+            Across all priority tiers
+          </span>
         </Card>
 
-        <Card className={`p-4 border ${isReady ? "border-emerald-500/40 bg-emerald-50/20" : "border-rose-500/40 bg-rose-50/20"}`}>
+        <Card
+          className={`p-4 border ${isReady ? "border-emerald-500/40 bg-emerald-50/20" : "border-rose-500/40 bg-rose-50/20"}`}
+        >
           <span className="text-xs text-slate-400">Readiness Gate</span>
-          <p className={`text-xl font-bold mt-1 ${isReady ? "text-emerald-600" : "text-rose-600"}`}>
+          <p
+            className={`text-xl font-bold mt-1 ${isReady ? "text-emerald-600" : "text-rose-600"}`}
+          >
             {isReady ? "READY" : "BLOCKED"}
           </p>
-          <span className="text-[11px] text-slate-500">{blockers.length} active blocker(s)</span>
+          <span className="text-[11px] text-slate-500">
+            {blockers.length} active blocker(s)
+          </span>
         </Card>
       </div>
 
@@ -261,16 +307,21 @@ export function SignOffCenter() {
         <Card className="border-rose-300 dark:border-rose-900">
           <CardHeader className="pb-3">
             <CardTitle className="text-base text-rose-700 dark:text-rose-400 flex items-center gap-2">
-              <span>✕</span> Blocking Violations Preventing Sign-Off ({blockers.length})
+              <span>✕</span> Blocking Violations Preventing Sign-Off (
+              {blockers.length})
             </CardTitle>
             <CardDescription>
-              AcceptIQ deterministic policies require all items below to be resolved before sign-off can be authorized.
+              AcceptIQ deterministic policies require all items below to be
+              resolved before sign-off can be authorized.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2 text-xs">
               {blockers.map((b: string, idx: number) => (
-                <li key={idx} className="p-2.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded text-rose-900 dark:text-rose-200 font-medium flex items-start gap-2">
+                <li
+                  key={idx}
+                  className="p-2.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded text-rose-900 dark:text-rose-200 font-medium flex items-start gap-2"
+                >
                   <span className="text-rose-600 font-bold">•</span>
                   <span>{b}</span>
                 </li>
@@ -286,9 +337,12 @@ export function SignOffCenter() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-lg">Business Owner Authorization Boundary</CardTitle>
+                <CardTitle className="text-lg">
+                  Business Owner Authorization Boundary
+                </CardTitle>
                 <CardDescription>
-                  Human business owner approval is strictly required. No AI or automated test can authorize a release.
+                  Human business owner approval is strictly required. No AI or
+                  automated test can authorize a release.
                 </CardDescription>
               </div>
               <div className="flex items-center gap-1 border p-1 rounded-md text-xs">
@@ -296,13 +350,17 @@ export function SignOffCenter() {
                   type="button"
                   disabled={!isReady}
                   onClick={() => setActionTab("approve")}
-                  title={!isReady ? "Approve Release is disabled while readiness gate is blocked" : undefined}
+                  title={
+                    !isReady
+                      ? "Approve Release is disabled while readiness gate is blocked"
+                      : undefined
+                  }
                   className={`px-3 py-1 rounded font-medium transition ${
                     !isReady
                       ? "opacity-50 cursor-not-allowed bg-slate-100 dark:bg-slate-800 text-slate-400"
                       : actionTab === "approve"
-                      ? "bg-indigo-600 text-white"
-                      : "text-slate-600 hover:text-slate-900"
+                        ? "bg-indigo-600 text-white"
+                        : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
                   Approve Release {!isReady && "(Blocked)"}
@@ -324,10 +382,15 @@ export function SignOffCenter() {
                   <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 rounded-lg text-rose-900 dark:text-rose-200 text-xs space-y-2">
                     <div className="flex items-center gap-2 font-bold text-rose-800 dark:text-rose-300">
                       <span>✕</span>
-                      <span>Approve Release is Disabled — Readiness Blocked ({blockers.length} Active Blocker{blockers.length === 1 ? "" : "s"})</span>
+                      <span>
+                        Approve Release is Disabled — Readiness Blocked (
+                        {blockers.length} Active Blocker
+                        {blockers.length === 1 ? "" : "s"})
+                      </span>
                     </div>
                     <p className="text-rose-700 dark:text-rose-300">
-                      Release approval cannot be authorized until all mandatory criteria pass and all blocking issues are resolved:
+                      Release approval cannot be authorized until all mandatory
+                      criteria pass and all blocking issues are resolved:
                     </p>
                     <ul className="list-disc pl-5 space-y-1 font-medium">
                       {blockers.map((b: string, i: number) => (
@@ -338,7 +401,9 @@ export function SignOffCenter() {
                 )}
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="statement">Formal Approval Statement / Attestation</Label>
+                  <Label htmlFor="statement">
+                    Formal Approval Statement / Attestation
+                  </Label>
                   <textarea
                     id="statement"
                     rows={3}
@@ -346,11 +411,17 @@ export function SignOffCenter() {
                     onChange={(e) => setStatement(e.target.value)}
                     disabled={!isReady || submitting}
                     className="w-full px-3 py-2 text-sm border rounded-md bg-background resize-none disabled:opacity-50 disabled:bg-slate-50 dark:disabled:bg-slate-900"
-                    placeholder={isReady ? "Enter approval statement..." : "Approval disabled until readiness blockers are resolved"}
+                    placeholder={
+                      isReady
+                        ? "Enter approval statement..."
+                        : "Approval disabled until readiness blockers are resolved"
+                    }
                     required
                   />
                   <p className="text-xs text-slate-400">
-                    This statement will be permanently recorded in the canonical audit report with your business owner authorization and SHA-256 digest.
+                    This statement will be permanently recorded in the canonical
+                    audit report with your business owner authorization and
+                    SHA-256 digest.
                   </p>
                 </div>
 
@@ -360,7 +431,11 @@ export function SignOffCenter() {
                     disabled={submitting || !isReady}
                     className="bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {submitting ? "Signing & Generating Certificate..." : isReady ? "Confirm & Authorize Release" : "Sign-Off Blocked by Readiness Gate"}
+                    {submitting
+                      ? "Signing & Generating Certificate..."
+                      : isReady
+                        ? "Confirm & Authorize Release"
+                        : "Sign-Off Blocked by Readiness Gate"}
                   </Button>
                 </div>
               </form>
@@ -378,7 +453,8 @@ export function SignOffCenter() {
                     required
                   />
                   <p className="text-xs text-slate-400">
-                    Rejection returns the release to review and alerts the QA lead and developers.
+                    Rejection returns the release to review and alerts the QA
+                    lead and developers.
                   </p>
                 </div>
 

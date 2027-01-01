@@ -1,8 +1,8 @@
 # AcceptIQ Release Checklist — PS-07
 
-**Document Version:** 1.0.0 — Final Verified Release  
-**Status:** **READY FOR PRODUCTION DEPLOYMENT**  
-**Audit Verification:** 91 / 91 Automated Tests Passing (100%)  
+- **Document Version:** 1.1.0 — Verification Checkpoint
+- **Status:** **BLOCKED — NOT RELEASE-READY**
+- **Latest Verification:** 2027-01-01; see `docs/TESTING.md` for command-level results.
 
 ---
 
@@ -54,7 +54,7 @@
 - [x] Client evidence SDK redacts credit card numbers, passwords, and tokens before ingestion.
 - [x] Prompt injection defense scans and sanitizes adversarial instructions before AI processing.
 - [x] Brute force rate limiting enforced on authentication routes with `Retry-After` headers.
-- [x] Zero customer credentials or API secrets hardcoded in source repository.
+- [ ] A hardcoded session-token fallback was removed from the staged legacy test, but remains in reachable Git history; rotation/revocation is unverified.
 - [x] Full STRIDE threat model and mitigation documented in `SECURITY_AUDIT.md`.
 
 ## 4. UI/UX Quality & Responsiveness
@@ -67,21 +67,14 @@
 - [x] Full UI/UX audit documented in `UI_UX_AUDIT.md`.
 
 ## 5. Automated Testing Gate
-- [x] 61 backend pytest tests executed and passing (`backend/tests/`).
-  - `test_foundation.py`: 19 passed
-  - `test_requirements.py`: 11 passed
-  - `test_evidence.py`: 5 passed
-  - `test_releases.py`: 6 passed
-  - `test_issues.py`: 4 passed
-  - `test_signoff.py`: 7 passed
-  - `test_worker.py`: 4 passed
-  - `test_security_hardening.py`: 5 passed
-- [x] 30 Playwright browser tests executed and passing on real Chromium (`frontend/tests/`).
-  - `tests/app.spec.ts`: 5 passed (Branding, public pages, auth, mobile/desktop viewports)
-  - `tests/viewports.spec.ts`: 24 passed (6 viewports x 4 core screens)
-  - `tests/journey.spec.ts`: 1 passed (Complete 25-step business journey across all lifecycle stages)
-- [x] Total: **91 / 91 tests passing (100%)**. Zero failures, zero skips.
-- [x] Complete test report documented in `TEST_REPORT.md`.
+- [x] Backend pytest: 169 passed, 14 warnings; focused anonymized fixture tests: 23 passed, 1 warning.
+- [x] Frontend TypeScript check and production build passed; Vite reports one chunk above 500 kB.
+- [x] Frontend Biome lint exited 0 with 31 warnings and 9 informational findings; remaining warnings were reviewed.
+- [x] PostgreSQL 17 disposable migration verification passed for upgrade, downgrade to base, and re-upgrade to head.
+- [ ] Full Playwright run is not green: 50 tests discovered and 17 failure-result contexts recorded, mainly authenticated login/setup failures (local login probes returned HTTP 401). No total pass count is asserted.
+- [ ] Full backend Ruff check is not clean (656 diagnostics); the focused demo seeder Ruff check passes.
+- [ ] Frontend dependency audit reports 8 vulnerabilities: 1 moderate, 5 high, and 2 critical.
+- [ ] Historical token revocation and sanitized Git history remain unverified/unresolved.
 
 ## 6. Packaging & Deployment
 - [x] Production Docker Compose stack configured in `docker-compose.prod.yml` (backend, worker, postgres, mailpit).

@@ -2,39 +2,25 @@
 
 ## Classification: NOT READY
 
-This is a checkpoint report, not a production certification. Local current-tree cleanup and support data exposure remediation are complete. History and release blockers remain.
+This is a verification checkpoint, not a release certification. The working tree is on `public-prep`; no commit or push was made.
 
-## Assessment
+## Verified
 
-The codebase already contains a broad UAT workflow across requirements, releases, assignments, evidence, issue records, readiness, and human sign-off. Source inspection does not establish that every workflow works end to end. Legacy reports were removed because they contained identifying cloud/customer material or unverifiable claims.
+- Backend suite: 169 passed, 14 warnings.
+- Focused tests for the anonymized student-portal fixtures: 23 passed, 1 warning.
+- TypeScript check and frontend production build passed; Vite reports a chunk above 500 kB.
+- Frontend Biome lint passed with 31 warnings and 9 informational findings. The remaining CSS selector-order and `innerText` findings were reviewed as intentional for the current component rules and rendered-text assertions.
+- PostgreSQL 17 disposable migration verification passed: upgrade to head, downgrade to base, re-upgrade to head, and final head check. The temporary database was removed.
+- Ruff passes for the modified demo seeder. The full backend Ruff check reports 656 diagnostics.
 
-## Changes in this checkpoint
+## Release blockers
 
-- Added SQLModel support inquiry persistence, a migration, and superuser-only detailed lookup.
-- Removed source-tree JSONL contact storage and removed PII from support logs and public POST responses.
-- Replaced unsafe environment example passwords with clear placeholders.
-- Removed old cloud/customer test artifacts, unsafe or unverified authenticated screenshots, and outdated reports.
-- Added current audit, architecture, database, security, deployment, testing, and project documentation.
-- Preserved pre-existing edits in `scripts/execute_genuine_uat.py` and `scripts/seed_demo_workspace.py`.
+- The full Playwright run did not pass: 50 tests were discovered and 17 distinct failure-result contexts were recorded, predominantly because authenticated flows could not log in. The local demo and superuser login probes returned HTTP 401. No aggregate pass count is claimed.
+- `npm audit` reports 8 dependency vulnerabilities (1 moderate, 5 high, 2 critical).
+- A hardcoded 64-character session-token fallback remains in reachable Git history in a customer-named legacy test. The staged deletion removes the test from the proposed index, but does not remove its historic blob. Revocation or rotation cannot be verified locally.
+- Customer-specific identifiers were removed from the current test fixture and defect-register text, but remain in older commits and historical reports.
+- Full backend Ruff remains non-clean (656 diagnostics).
 
-## Verification status
+## Security and publication status
 
-Backend suite: 169 passed, 14 warnings. Ruff passed on changed backend files. Frontend build passed with a large-chunk warning. Playwright desktop and 360 px mobile public navigation passed before the latest copy/demo updates and must be rerun. Read-only Biome reported 116 errors, 36 warnings, and 14 informational findings. PostgreSQL offline migration SQL generation passed; no live PostgreSQL upgrade was run. SQLite full-chain upgrade is incompatible with a pre-existing migration's `ALTER COLUMN ... TYPE` statement. Full details are in `docs/TESTING.md`.
-
-## Security findings
-
-- The current local `main` history retains prior sensitive blobs. It must not be published.
-- The support lookup exposure was addressed in source and covered by the passing backend suite.
-- Storage fallback/logging and Jira destination validation were hardened in this checkpoint; production provider behavior remains unverified.
-- Support rate limiting and retention remain open.
-
-## Known limitations and remaining work
-
-- Build a sanitized root history and scan every reachable blob/ref before any publication. Existing `main` intentionally remains for recovery.
-- Rerun public Playwright after the latest UI/copy changes and inspect the resulting diff, especially the two preserved user edits.
-- Verify PostgreSQL migration compatibility and database constraints in a disposable PostgreSQL instance.
-- Produce fresh authenticated screenshots from isolated synthetic data.
-- Review dependencies/licenses and choose a project license.
-- Verify external integrations and deployment only in an authorized staging environment.
-
-No GitHub push, remote change, credential rotation, or production operation was performed. A committed credential-like test value was found in the prior root history; public release is blocked until the affected credential is confirmed invalid or rotated by an authorized operator. No value is reproduced here.
+The current source tree no longer contains the legacy customer name, and the token-bearing Playwright test is deleted in the staged index. The reachable history still contains the token fallback and customer-identifying references in two commits. No history rewrite was performed. Do not publish or commit this release candidate until an authorized owner confirms the credential is revoked/rotated, the release history is sanitized under an approved process, the dependency advisories are resolved, and the authenticated browser suite runs with disposable seeded data.

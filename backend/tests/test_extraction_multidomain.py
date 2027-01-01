@@ -1,16 +1,17 @@
 import pytest
-from app.modules.requirements.ai import extract_requirements, AIProviderError
 
-CAMPUSCONNECT_BRD = """# CampusConnect — Business Requirements Document
+from app.modules.requirements.ai import AIProviderError, extract_requirements
 
-Project key: CAMPUS  
-Version: 1.0  
-Status: Draft for business review  
+STUDENT_PORTAL_BRD = """# Student Portal — Business Requirements Document
+
+Project key: STUDENT
+Version: 1.0
+Status: Draft for business review
 Organization: Nexora Technologies (fictional test workspace)
 
 ## 1. Business objective and scope
 
-CampusConnect is a proposed university student portal that allows students to access their own attendance, register for courses, pay fees and view published academic results. Faculty record attendance and authorized university staff publish results. This document contains fictional requirements and test data only.
+Student Portal is a proposed university student portal that allows students to access their own attendance, register for courses, pay fees and view published academic results. Faculty record attendance and authorized university staff publish results. This document contains fictional requirements and test data only.
 
 ## 2. Business requirements
 
@@ -52,7 +53,7 @@ Each mandatory requirement must have reviewed, traceable acceptance criteria and
 
 ## 4. Test environment limitation
 
-This is a document-processing and requirement-management test fixture, not a deployed CampusConnect application. A real or representative CampusConnect staging target is required to execute the above business scenarios. ShopFlow is an unrelated e-commerce staging target and must not be used to claim that these university requirements passed. No real student data or payments are authorized."""
+This is a document-processing and requirement-management test fixture, not a deployed Student Portal application. A real or representative student portal staging target is required to execute the above business scenarios. ShopFlow is an unrelated e-commerce staging target and must not be used to claim that these university requirements passed. No real student data or payments are authorized."""
 
 HEALTHCARE_EHR_BRD = """# MediSync EHR — Business Requirements Document
 Project key: MEDI
@@ -126,24 +127,24 @@ Initiating a formal dispute must immediately freeze all pending disbursements an
 ### ESC-04 — SMS Transaction Alerts (Optional)
 Account holders should be able to receive real-time SMS status updates for inbound wire deposits."""
 
-MODIFIED_CAMPUSCONNECT_V11_BRD = CAMPUSCONNECT_BRD.replace(
+MODIFIED_STUDENT_PORTAL_V11_BRD = STUDENT_PORTAL_BRD.replace(
     "### BR-10 — Notification preferences (Optional)\nA student should be able to enable or disable nonessential email reminders. The chosen preference should persist after signing out and back in. Required security notifications must remain enabled.",
     "### BR-10 — Notification preferences (Optional)\nA student should be able to enable or disable nonessential email reminders. The chosen preference should persist after signing out and back in. Required security notifications must remain enabled.\n\n### BR-11 — Emergency Campus Broadcast (Mandatory)\nThe administrative console must broadcast critical campus emergency alerts via SMS to all active faculty and student profiles within 90 seconds."
 )
 
-def test_campusconnect_dynamic_extraction():
-    result = extract_requirements(CAMPUSCONNECT_BRD, mode="fixture")
+def test_student_portal_dynamic_extraction():
+    result = extract_requirements(STUDENT_PORTAL_BRD, mode="fixture")
     assert result.mode == "nlp_heuristic"
     assert len(result.criteria) == 10
-    
+
     mandatory_criteria = [c for c in result.criteria if c.is_mandatory]
     optional_criteria = [c for c in result.criteria if not c.is_mandatory]
     assert len(mandatory_criteria) == 8
     assert len(optional_criteria) == 2
-    
+
     keys = [c.key for c in result.criteria]
     assert keys == [f"BR-{i:02d}" for i in range(1, 11)]
-    
+
     # Verify titles
     assert result.criteria[0].title == "Student authentication"
     assert result.criteria[1].title == "Student data isolation"
@@ -155,10 +156,10 @@ def test_campusconnect_dynamic_extraction():
     assert result.criteria[7].title == "Attendance editing permissions"
     assert result.criteria[8].title == "Attendance report export"
     assert result.criteria[9].title == "Notification preferences"
-    
+
     # Provenance guarantee: every excerpt must exist verbatim in source
     for c in result.criteria:
-        assert c.source_excerpt in CAMPUSCONNECT_BRD
+        assert c.source_excerpt in STUDENT_PORTAL_BRD
 
 def test_unseen_domain_1_healthcare_ehr():
     result = extract_requirements(HEALTHCARE_EHR_BRD, mode="fixture")
@@ -190,19 +191,19 @@ def test_unseen_domain_3_fintech_escrow():
     for c in result.criteria:
         assert c.source_excerpt in FINTECH_ESCROW_BRD
 
-def test_modified_domain_4_campusconnect_v11():
-    result = extract_requirements(MODIFIED_CAMPUSCONNECT_V11_BRD, mode="fixture")
+def test_modified_domain_4_student_portal_v11():
+    result = extract_requirements(MODIFIED_STUDENT_PORTAL_V11_BRD, mode="fixture")
     assert result.mode == "nlp_heuristic"
     assert len(result.criteria) == 11
     assert sum(1 for c in result.criteria if c.is_mandatory) == 9
     assert sum(1 for c in result.criteria if not c.is_mandatory) == 2
     assert [c.key for c in result.criteria] == [f"BR-{i:02d}" for i in range(1, 12)]
     for c in result.criteria:
-        assert c.source_excerpt in MODIFIED_CAMPUSCONNECT_V11_BRD
+        assert c.source_excerpt in MODIFIED_STUDENT_PORTAL_V11_BRD
 
 def test_live_ai_mode_strictly_fails_closed():
     # Calling live mode without API keys must raise AIProviderError and never return fixtures
     with pytest.raises(AIProviderError) as exc_info:
-        extract_requirements(CAMPUSCONNECT_BRD, mode="live")
+        extract_requirements(STUDENT_PORTAL_BRD, mode="live")
     assert "Live AI provider" in str(exc_info.value)
     assert "not configured in environment" in str(exc_info.value)
