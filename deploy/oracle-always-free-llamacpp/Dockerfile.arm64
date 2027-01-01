@@ -1,0 +1,62 @@
+# ==============================================================================
+# AcceptIQ - Oracle Cloud Always Free ARM64 (Ampere A1) llama.cpp Server
+# Multi-stage Docker build optimized for aarch64 with NEON vector instructions
+# ==============================================================================
+
+FROM debian:bookworm-slim AS builder
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    cmake \
+    git \
+    ca-certificates \
+    libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Clone llama.cpp at stable release
+WORKDIR /src
+RUN git clone --depth 1 https://github.com/ggerganov/llama.cpp.git .
+
+# Build with ARM NEON optimizations for Ampere A1 (ARMv8-A + NEON)
+RUN mkdir build && cd build && \
+    cmake .. \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DGGML_NATIVE=OFF \
+      -DGGML_CPU_ARM_ARCH=armv8-a+simd \
+      -DLLAMA_BUILD_SERVER=ON \
+      -DLLAMA_BUILD_TESTS=OFF \
+      -DLLAMA_BUILD_EXAMPLES=OFF && \
+    cmake --build . --config Release --target llama-server -j$(nproc)
+
+# --- Runtime stage ---
+FROM debian:bookworm-slim AS runtime
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    ca-certificates \
+    libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copy compiled server binary from builder
+COPY --from=builder /src/build/bin/llama-server /app/llama-server
+
+# Create models directory and unprivileged runner
+RUN useradd -u 1001 -m -s /bin/bash llamacpp && \
+    mkdir -p /models && \
+    chown -R llamacpp:llamacpp /models /app
+
+USER llamacpp
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD curl -f http://localhost:8080/health || exit 1
+
+ENTRYPOINT ["/app/llama-server"]
+CMD ["--host", "0.0.0.0", "--port", "8080", "-m", "/models/model.gguf", "-c", "8192", "-t", "2", "-b", "512", "--temp", "0.1"]

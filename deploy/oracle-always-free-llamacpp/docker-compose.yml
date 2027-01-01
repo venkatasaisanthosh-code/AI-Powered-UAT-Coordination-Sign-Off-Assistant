@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  llama-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.arm64
+    container_name: acceptiq-llamacpp-arm64
+    restart: unless-stopped
+    volumes:
+      - ./models:/models:ro
+    environment:
+      - LLAMA_ARG_MODEL=/models/model.gguf
+      - LLAMA_ARG_CTX_SIZE=8192
+      - LLAMA_ARG_THREADS=2
+      - LLAMA_ARG_BATCH=512
+      - LLAMA_ARG_UBATCH=512
+      - LLAMA_ARG_TEMPERATURE=0.1
+      - LLAMA_ARG_PARALLEL=1
+    # Dedicated resources matching Oracle Cloud Always Free Ampere A1 (2 OCPU, 12 GB RAM)
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 10G
+        reservations:
+          cpus: '1.5'
+          memory: 6G
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+    networks:
+      - ai-internal
+
+  proxy:
+    image: nginx:alpine
+    container_name: acceptiq-ai-proxy
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    environment:
+      - LLAMACPP_API_KEY=${LLAMACPP_API_KEY:-acceptiq-secret-arm64-token}
+    depends_on:
+      llama-server:
+        condition: service_healthy
+    networks:
+      - ai-internal
+
+networks:
+  ai-internal:
+    driver: bridge

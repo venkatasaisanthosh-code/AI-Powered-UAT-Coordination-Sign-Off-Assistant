@@ -1,0 +1,3 @@
+# Antigravity setup
+
+Extract this kit into the AcceptIQ project folder without overwriting existing source or progress. Open that folder as a workspace in Antigravity. Select Gemini 3.8 Flash High if offered in your model picker, and Planning mode if available. Paste START_ANTIGRAVITY.md into the agent conversation. AGENTS.md is the portable instruction source; the optional .agent/rules file is a convenience only and automatic discovery is not assumed. If the workspace does not recognize it, paste its contents into the workspace rules UI or rely on the startup prompt. Review terminal/browser permission requests. Resume with CONTINUE_ANTIGRAVITY.md and finish with FINAL_AUDIT.md. The kit is a specification, not implemented software.

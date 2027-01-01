@@ -1,0 +1,101 @@
+name: acceptiq-prod-supabase
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: "0.25"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: always
+    environment:
+      DATABASE_URL: ${RUNTIME_DATABASE_URL:?RUNTIME_DATABASE_URL must be set (Supabase Session Pooler or direct IPv6)}
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:-}
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY must be set in production}
+      FRONTEND_HOST: ${FRONTEND_HOST:?FRONTEND_HOST (must start with https://) must be set in production}
+      PROJECT_NAME: "AcceptIQ"
+      FASTAPI_ENV: production
+      ENVIRONMENT: production
+      SUPABASE_URL: ${SUPABASE_URL:?SUPABASE_URL must be set}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:?SUPABASE_ANON_KEY must be set}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      DATABASE_POOL_SIZE: 10
+      DATABASE_MAX_OVERFLOW: 5
+      DATABASE_POOL_TIMEOUT: 30
+      DATABASE_POOL_RECYCLE: 1800
+      DATABASE_SSL_REQUIRE: "true"
+      STORAGE_ROOT: /app/.local/storage
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAILS_FROM_EMAIL: ${EMAILS_FROM_EMAIL:-no-reply@acceptiq.internal}
+      EMAILS_FROM_NAME: "AcceptIQ Notifications"
+    volumes:
+      - acceptiq_storage:/app/.local/storage
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/live').read()\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    expose:
+      - "8000"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: always
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${RUNTIME_DATABASE_URL:?RUNTIME_DATABASE_URL must be set}
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY must be set in production}
+      FRONTEND_HOST: ${FRONTEND_HOST:?FRONTEND_HOST must be set}
+      PROJECT_NAME: "AcceptIQ"
+      FASTAPI_ENV: production
+      ENVIRONMENT: production
+      SUPABASE_URL: ${SUPABASE_URL:?SUPABASE_URL must be set}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:?SUPABASE_ANON_KEY must be set}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      DATABASE_POOL_SIZE: 5
+      DATABASE_MAX_OVERFLOW: 2
+      DATABASE_SSL_REQUIRE: "true"
+      STORAGE_ROOT: /app/.local/storage
+    volumes:
+      - acceptiq_storage:/app/.local/storage
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+
+volumes:
+  acceptiq_storage:
+  caddy_data:
+  caddy_config:

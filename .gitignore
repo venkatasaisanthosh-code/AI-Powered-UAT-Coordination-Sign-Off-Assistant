@@ -1,0 +1,145 @@
+# ==============================================================================
+# AcceptIQ - Comprehensive Git Ignore
+# Protects all environment secrets, credentials, databases, build artifacts,
+# temporary caches, and testing logs from being committed to version control.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Environment and Sensitive Secret Files (STRICTLY FORBIDDEN FROM REPO)
+# ------------------------------------------------------------------------------
+.env
+.env.*
+*.env
+**/.env
+**/.env.*
+**/*.env
+*.local
+*.local.env
+
+# Whitelist clean documentation templates ONLY:
+!.env.example
+!.env.production.example
+
+# Private Keys, Certificates, and Credentials
+*.pem
+*.key
+*.pfx
+*.p12
+*.pkcs12
+*.secret
+*.secrets
+secrets/
+private/
+credentials/
+
+# ------------------------------------------------------------------------------
+# 2. Local Databases & Persistence Files
+# ------------------------------------------------------------------------------
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+acceptiq_test.db
+backend/acceptiq_test.db
+backend/app/acceptiq_test.db
+.local/
+storage/
+STORAGE_ROOT/
+# Support inquiries and other runtime records must never be tracked.
+backend/app/data/*.jsonl
+
+# ------------------------------------------------------------------------------
+# 3. Python Virtual Environments, Bytecode & Caches
+# ------------------------------------------------------------------------------
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+env/
+.pytest_cache/
+**/.pytest_cache/
+.ruff_cache/
+**/.ruff_cache/
+.mypy_cache/
+**/.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+**/*.egg-info/
+dist/
+build/
+*.egg
+
+# ------------------------------------------------------------------------------
+# 4. Node.js, Frontend Bundles & Package Manager Artifacts
+# ------------------------------------------------------------------------------
+node_modules/
+**/node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.npm/
+.npm-fresh/
+.pnpm-store/
+frontend/dist/
+frontend/dist-ssr/
+frontend/openapi.json
+frontend/playwright/.auth/
+frontend/blob-report/
+backend/app/frontend/
+.vite-temp/
+
+# ------------------------------------------------------------------------------
+# 5. Test Outputs, Playwright Artifacts & Execution Logs
+# ------------------------------------------------------------------------------
+playwright-report/
+**/playwright-report/
+test-results/
+**/test-results/
+blob-report/
+junit.xml
+playwright-results.json
+backend_pytest_*.txt
+playwright_results.txt
+*.log
+**/*.log
+reports/
+scratch/
+.research/
+
+# ------------------------------------------------------------------------------
+# 6. Large Release Archives & Compressed Files
+# ------------------------------------------------------------------------------
+*.zip
+*.tar.gz
+*.tgz
+*.rar
+acceptiq-v2.0.0-release.zip
+
+# ------------------------------------------------------------------------------
+# 7. Operating System & Editor Metadata
+# ------------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+*.swp
+*.swo
+*~
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# ------------------------------------------------------------------------------
+# 8. Agent Workspaces & Session Metadata
+# ------------------------------------------------------------------------------
+.agent/
+.gemini/
