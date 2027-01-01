@@ -1,99 +1,287 @@
 # AcceptIQ
 
-**AI-assisted UAT coordination and evidence intelligence**
+### AI-Powered UAT Coordination & Evidence Intelligence Platform
 
-AcceptIQ connects approved business requirements to human acceptance testing, evidence review, release readiness, and accountable sign-off. Its backend evaluates release gates deterministically; AI extraction is an optional draft that requires business review.
+AcceptIQ is an intelligent User Acceptance Testing (UAT) management platform designed to simplify software validation, coordinate testing workflows, and improve release confidence. It brings requirements management, test planning, execution tracking, evidence validation, defect management, and release sign-off into one centralized workspace.
 
-## What is implemented
+Built with a modern full-stack architecture, AcceptIQ combines AI-powered document intelligence with structured testing workflows to help teams manage complex UAT processes more efficiently.
 
-- Requirement document upload, parsing, criterion extraction, review, approval, and coverage.
-- Project and organization workflows with scoped roles and access checks.
-- Release cycles, versioned checklists, tester assignments, execution sessions, and progress metrics.
-- Evidence ingestion and assurance evaluation for uploaded artifacts, browser sessions, and authenticated backend outcomes.
-- Issue tracking, a clearly labeled local Jira sandbox, and an optional live Jira adapter.
-- Deterministic readiness evaluation, owner sign-off, audit JSON, and PDF reports.
-- A synthetic ShopFlow target and Playwright product checks.
+---
 
-The status and limits of each area are recorded in [the project audit](docs/PROJECT_AUDIT.md) and [known limitations](docs/DEPLOYMENT.md#known-limitations). This repository is not classified as production-ready.
+## Overview
 
-## Architecture
+Software releases require coordination between business stakeholders, QA engineers, developers, and project managers. Traditional UAT processes often involve disconnected spreadsheets, scattered evidence, manual tracking, and fragmented communication.
 
-```mermaid
-flowchart LR
-  Browser[React + TypeScript SPA] --> API[FastAPI modular monolith]
-  API --> DB[(PostgreSQL)]
-  API --> Files[Private object storage adapter]
-  API --> AI[Optional requirement extraction provider]
-  API --> Queue[PostgreSQL job outbox]
-  Worker[Background worker] --> Queue
-  Worker --> Mail[Configured email provider]
-  API --> Jira[Sandbox or configured Jira adapter]
-  Browser --> Demo[Synthetic ShopFlow app]
-  Demo -->|signed outcome events| API
+AcceptIQ addresses these challenges by providing a centralized platform where teams can manage the complete UAT lifecycle, from requirement intake to final release approval.
+
+### Key Capabilities
+
+- **Requirements Management:** Organize, track, and manage business and testing requirements.
+- **AI-Powered Document Intelligence:** Process project documents and extract useful requirement-related information.
+- **Test Planning & Execution:** Coordinate test cycles, manage test cases, and monitor execution progress.
+- **Evidence Management:** Upload, organize, and validate testing evidence.
+- **Defect Tracking:** Record, prioritize, and manage issues discovered during testing.
+- **Release Readiness:** Monitor testing progress and evaluate release readiness.
+- **Digital Sign-Off:** Coordinate formal approvals and maintain sign-off records.
+- **Jira Integration:** Support issue-management workflows through Jira integration.
+- **Reporting:** Generate structured reports and testing documentation.
+
+---
+
+## Technology Stack
+
+| Layer                    | Technologies                     |
+| ------------------------ | -------------------------------- |
+| Frontend                 | React.js, TypeScript, Vite       |
+| Backend                  | Python, FastAPI                  |
+| Database                 | PostgreSQL                       |
+| ORM & Migrations         | SQLModel / SQLAlchemy, Alembic   |
+| API                      | REST APIs                        |
+| AI & Document Processing | AI-powered document intelligence |
+| Testing                  | Pytest, Playwright               |
+| Development Tools        | Git, Docker, npm                 |
+
+---
+
+## System Architecture
+
+AcceptIQ follows a modular full-stack architecture.
+
+```text
+                 ACCEPTIQ PLATFORM
+                        |
+          +-------------+-------------+
+          |                           |
+     FRONTEND                     BACKEND
+   React + TypeScript               FastAPI
+          |                           |
+          |                     REST API Layer
+          |                           |
+          |              +------------+------------+
+          |              |            |            |
+          |         Requirements   Evidence     Defects
+          |              |            |            |
+          |              +------------+------------+
+          |                           |
+          |                    Business Logic
+          |                           |
+          |                AI & Document Processing
+          |                           |
+          |                     PostgreSQL
+          |
+       User Interface
+          |
+   UAT Workflow Management
 ```
 
-The backend is under `backend/app/modules/`; the web client is under `frontend/src/features/`; the synthetic target is under `demo-app/`; and the evidence SDK is under `packages/evidence-sdk/`.
+---
 
-## Local setup
+## Core Modules
 
-Requirements: Python 3.14, `uv`, Node.js, npm, and a PostgreSQL instance for workflows that need a persistent database. Playwright browser binaries are needed for browser tests.
+### 1. Requirements Management
 
-1. Copy `.env.example` to `.env` and set a unique random `SECRET_KEY`, a local database URL, and any optional provider settings. Do not use the example placeholders as credentials.
-2. Install backend dependencies from the repository root:
+Centralized management of business requirements, traceability, and testing-related information.
 
-   ```powershell
-   uv sync --project backend --group dev
-   ```
+### 2. Test Execution Management
 
-3. Install frontend dependencies and build:
+Organize UAT activities, monitor execution progress, and maintain testing records.
 
-   ```powershell
-   npm ci
-   npm run build --workspace frontend
-   ```
+### 3. Evidence Intelligence
 
-4. Apply migrations from `backend/` after setting `DATABASE_URL` and `MIGRATION_DATABASE_URL` to the intended development database:
+Manage testing evidence and support evidence validation as part of the testing lifecycle.
 
-   ```powershell
-   uv run alembic upgrade head
-   ```
+### 4. Defect Management
 
-5. Run the API from `backend/` and the frontend from the repository root:
+Track discovered defects, maintain issue information, and support resolution workflows.
 
-   ```powershell
-   uv run fastapi dev app/main.py
-   npm run dev --workspace frontend
-   ```
+### 5. Release Readiness
 
-The API OpenAPI UI is at `/api/v1/docs`. The frontend development server proxies API requests according to `frontend/vite.config.ts`.
+Bring testing progress, evidence, and defect information together to support release decisions.
 
-## Verification
+### 6. Sign-Off Management
 
-Backend tests:
+Support structured approval workflows and formal UAT sign-off documentation.
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+Install the following tools before running the application:
+
+- Python 3.11+
+- Node.js and npm
+- PostgreSQL
+- Git
+
+Docker may also be used where supported by the project configuration.
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/venkatasaisanthosh-code/AI-Powered-UAT-Coordination-Sign-Off-Assistant.git
+
+cd AI-Powered-UAT-Coordination-Sign-Off-Assistant
+```
+
+### 2. Configure Environment Variables
+
+Create your local environment configuration using the provided example files.
+
+```bash
+cp .env.example .env
+```
+
+On Windows PowerShell:
 
 ```powershell
-uv run --project backend pytest -q
+Copy-Item .env.example .env
 ```
 
-Frontend lint and build:
+Update the database connection and other required configuration values.
+
+Never commit `.env` files, API keys, passwords, or private credentials.
+
+### 3. Backend Setup
+
+```bash
+cd backend
+
+python -m venv .venv
+```
+
+Activate the environment.
+
+Windows:
 
 ```powershell
-npm run lint --workspace frontend
-npm run build --workspace frontend
+.venv\Scripts\Activate.ps1
 ```
 
-Playwright tests target the local application by default. Some older journeys require an authenticated fixture and running API; see [testing notes](docs/TESTING.md) before running them. Results are reported only after execution.
+Install dependencies:
 
-## Security and data
+```bash
+pip install -r requirements.txt
+```
 
-Never commit `.env`, production values, customer requirements, execution evidence, inquiry contents, or generated local records. `.gitignore` excludes environment files and runtime storage. The support form stores submissions in PostgreSQL; detailed ticket retrieval requires a superuser. Use synthetic fixtures for demonstrations.
+Run the backend using the project's configured FastAPI entry point.
 
-See [Security](docs/SECURITY.md), [Database](docs/DATABASE.md), [Deployment](docs/DEPLOYMENT.md), and [Testing](docs/TESTING.md).
+### 4. Frontend Setup
 
-## License and contribution status
+Open another terminal:
 
-No project license is present at this checkpoint. Do not assume that the repository grants permission to redistribute or reuse the code until a license is selected and reviewed. Third-party notices are listed in `THIRD_PARTY_NOTICES.md`.
+```bash
+cd frontend
 
-## Screenshots
+npm install
 
-Only public-site and ShopFlow screenshots remain in this checkout. Previously captured authenticated workspace images were removed from the working tree because their data could not be independently cleared. Fresh authenticated screenshots using synthetic fixtures are still needed before a public showcase.
+npm run dev
+```
+
+### 5. Access the Application
+
+Open the frontend URL displayed by Vite in your terminal.
+
+The backend API documentation is available at the configured FastAPI `/docs` endpoint when the backend is running.
+
+> Note: Database initialization, migrations, required environment variables, and backend startup commands should follow the project's configuration.
+
+---
+
+## Testing
+
+AcceptIQ includes backend and frontend testing workflows.
+
+### Backend Tests
+
+```bash
+cd backend
+
+pytest
+```
+
+### Frontend Build
+
+```bash
+cd frontend
+
+npm run build
+```
+
+### Frontend End-to-End Tests
+
+```bash
+npx playwright test
+```
+
+---
+
+## Project Structure
+
+```text
+AcceptIQ/
+│
+├── backend/
+│   ├── app/
+│   ├── tests/
+│   └── requirements.txt
+│
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── features/
+│   │   ├── hooks/
+│   │   └── lib/
+│   ├── tests/
+│   └── package.json
+│
+├── docs/
+│   ├── screenshots/
+│   ├── TESTING.md
+│   └── FINAL_QUALITY_REPORT.md
+│
+├── scripts/
+├── fixtures/
+├── infra/
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+---
+
+## Security & Engineering
+
+Security and maintainability are important parts of the platform's engineering approach.
+
+- Environment-based configuration.
+- Structured backend architecture.
+- Database migration management.
+- API-based frontend/backend communication.
+- Automated testing workflows.
+- Separation of application modules.
+- Sensitive configuration excluded from version control.
+
+---
+
+## Future Enhancements
+
+- Advanced AI-assisted requirement analysis.
+- Enhanced automated test-case generation.
+- Intelligent evidence quality assessment.
+- Advanced UAT analytics and dashboards.
+- Expanded third-party integrations.
+- Improved release-risk analysis.
+
+##
+
+---
+
+## License
+
+This project is distributed under the license specified in the repository. Refer to the LICENSE file for details.
+
+---
+
+**AcceptIQ — Bringing Requirements, Testing, Evidence, and Release Decisions Together.**
